@@ -1,0 +1,16 @@
+<YYAndroidGradleDependencies>
+    implementation 'com.google.mediapipe:tasks-vision:0.10.33'
+</YYAndroidGradleDependencies>
+
+<YYAndroidProguard>
+-keep class com.gamemaker.mediapipe.** { *; }
+-keep class com.google.mediapipe.** { *; }
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+-dontwarn com.google.mediapipe.**
+-dontwarn com.google.auto.value.**
+-dontwarn javax.lang.model.**
+</YYAndroidProguard>
+
+<YYAndroidManifestApplicationInject>
+    <service xmlns:tools="http://schemas.android.com/tools" android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" />
+</YYAndroidManifestApplicationInject>

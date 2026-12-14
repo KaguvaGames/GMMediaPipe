@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMMediaPipe_Tools",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMMediaPipe_Tools",
+  "parent":{"name":"GMMediaPipe","path":"folders/GMMediaPipe.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

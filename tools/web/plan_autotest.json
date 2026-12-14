@@ -1,0 +1,14 @@
+{
+  "timeout": 1800000,
+  "pre": [{"cdp": ["Emulation.setFocusEmulationEnabled", {"enabled": true}]}],
+  "steps": [
+    {"until": "screenshot page1", "timeout": 900000}, {"shot": "page1"},
+    {"until": "screenshot page2", "timeout": 400000}, {"shot": "page2"},
+    {"until": "screenshot page3", "timeout": 400000}, {"shot": "page3"},
+    {"until": "screenshot page4", "timeout": 400000}, {"shot": "page4"},
+    {"until": "screenshot page5", "timeout": 400000}, {"shot": "page5"},
+    {"until": "screenshot page6", "timeout": 400000}, {"shot": "page6"},
+    {"until": "screenshot page7", "timeout": 400000}, {"shot": "page7"},
+    {"until": "done RESULT", "timeout": 400000}, {"shot": "page8"}
+  ]
+}

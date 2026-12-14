@@ -1,0 +1,15 @@
+# downloads (sample sources, libraries' archives)
+_dl/
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMMediaPipe_gml/extensions/GMMediaPipe/*.pdb
+source/GMMediaPipe_gml/extensions/GMMediaPipe/*.lib
+source/GMMediaPipe_gml/extensions/GMMediaPipe/*.exp
+source/GMMediaPipe_gml/datafiles/mediapipe/*.task
+source/GMMediaPipe_gml/datafiles/mediapipe/*.tflite
+source/GMMediaPipe_gml/datafiles/mediapipe/web/
+.DS_Store
+__pycache__/

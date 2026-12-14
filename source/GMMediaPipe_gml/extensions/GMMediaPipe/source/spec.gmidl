@@ -1,0 +1,374 @@
+[gml_api]
+module GMMediaPipe;
+
+// GMMediaPipe: Google MediaPipe Tasks (vision) for GameMaker. Hand landmarks and gestures, body pose, face landmarks
+// with blendshapes, face and object detection, and image segmentation, all on the player's device.
+//
+// How it is used:
+//  - mediapipe_task_create() loads one model file on a worker thread and calls back once when it is ready (or failed).
+//    A game ships only the model files of the tasks it uses.
+//  - A task is made in one of two modes:
+//      Image: mediapipe_detect_buffer() analyses one picture and returns its result straight away (it blocks).
+//      Live:  mediapipe_submit_buffer() hands over a frame and returns at once. A worker thread analyses it and the
+//             task's listener gets the result on a later game frame. When frames arrive faster than they can be
+//             analysed only the newest one waits; the older one is dropped (mediapipe_task_get_stats counts them).
+//             With the GMCamera extension, mediapipe_task_set_camera() feeds the task natively instead.
+//  - A result is a handle: mediapipe_result_get_info() says what it holds, mediapipe_result_read() copies landmarks,
+//    boxes, blendshapes... into a GML buffer as 32-bit floats, mediapipe_result_read_mask() copies a mask.
+//    Each task keeps its newest 8 results; older ones are freed by themselves.
+//  - The GMMediaPipe_Tools script adds surface / sprite input and struct / array output on top of these functions.
+// Image coordinates are normalised: 0..1 from the left / top edge of the picture that was given.
+// Errors: functions returning a handle or a size return a negative MediaPipeStatus; mediapipe_last_error() says why.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+enum MediaPipeStatus : int32
+{
+    Ok = 0,
+    NotSupported = -1,     // this platform (or processor) has no MediaPipe library; Android: the segmenter without OpenGL ES 3.1
+    LibraryMissing = -2,   // the MediaPipe library file is not beside the game
+    InvalidHandle = -3,    // not a task / result, or already destroyed / replaced by newer results
+    InvalidArgument = -4,  // a bad size, format, rotation, enum value...
+    ModelNotFound = -5,    // the model file does not exist
+    ModelInvalid = -6,     // not a model for this task, or a damaged one
+    NotReady = -7,         // the task is still loading
+    WrongMode = -8,        // detect needs an Image task, submit a Live one
+    BufferTooSmall = -9,   // the GML buffer is too small (from the offset)
+    OutOfRange = -10,      // an item / mask that the result does not have
+    NoData = -11,          // the result has no data of that kind
+    InferenceFailed = -12, // MediaPipe reported an error: see the message
+    Cancelled = -13,       // the task was destroyed before it finished loading
+    TooMany = -14,         // 64 tasks at once
+    CameraNotFound = -15   // GMCamera is not in the game, or that camera is not open (any more)
+}
+
+[global, bind = typed_gml]
+enum MediaPipeTask : int32
+{
+    HandLandmarker = 0,    // 21 landmarks per hand, left / right
+    GestureRecognizer = 1, // HandLandmarker plus a named gesture per hand
+    PoseLandmarker = 2,    // 33 landmarks per body, optional body mask
+    FaceLandmarker = 3,    // 478 landmarks per face, optional blendshapes and head matrix
+    FaceDetector = 4,      // a box and 6 keypoints per face
+    ObjectDetector = 5,    // a box and a name per object
+    ImageSegmenter = 6     // one mask per class: person / background, hair, clothes...
+}
+
+[global, bind = typed_gml]
+enum MediaPipeMode : int32
+{
+    Image = 0, // single pictures, results returned by the call
+    Live = 1   // a stream of frames (camera, video), results through the listener; tracks between frames
+}
+
+[global, bind = typed_gml]
+enum MediaPipeDelegate : int32
+{
+    Cpu = 0,
+    Gpu = 1    // Android, iOS and browsers; desktop falls back to the CPU
+}
+
+// Layout of the pixels given to mediapipe_detect_buffer / mediapipe_submit_buffer
+[global, bind = typed_gml]
+enum MediaPipeFormat : int32
+{
+    Rgba8 = 0, // what buffer_get_surface writes
+    Bgra8 = 1,
+    Rgb8 = 2,
+    Gray8 = 3,
+    Nv12 = 4,  // Y plane, then interleaved U V (half size); full planes one after the other
+    Nv21 = 5,  // Y plane, then interleaved V U
+    I420 = 6,  // Y plane, U plane, V plane
+    Yuy2 = 7   // Y0 U Y1 V
+}
+
+// What mediapipe_result_read copies. Every value is a 32-bit float (buffer_f32).
+[global, bind = typed_gml]
+enum MediaPipeData : int32
+{
+    Landmarks = 0,      // 5 floats per landmark: x, y (0..1), z, visibility, presence. The last two are 0..1 for a
+                        // body (browsers give no presence: 1) and always 1 for hands and faces
+    WorldLandmarks = 1, // 5 floats per landmark: x, y, z in metres, visibility, presence (hands and pose).
+                        // Always upright, whatever the rotation
+    Blendshapes = 2,    // 52 floats per face, 0..1, in ARKit's order (index 0 is "_neutral")
+    Transform = 3,      // 16 floats per face: the head's matrix, translation in elements 12-14 (centimetres)
+    Box = 4,            // 5 floats: left, top, width, height (0..1), score
+    Keypoints = 5       // 2 floats per keypoint: x, y (0..1) (face detector: eyes, nose, mouth, ear points)
+}
+
+// Which list of names mediapipe_result_get_category reads
+[global, bind = typed_gml]
+enum MediaPipeCategoryKind : int32
+{
+    Handedness = 0, // "Left" / "Right"
+    Gesture = 1,    // "Thumb_Up", "Victory"... ("None" when no gesture is recognised)
+    Object = 2,     // "dog", "person"...
+    Blendshape = 3  // "jawOpen", "eyeBlinkLeft"...
+}
+
+[global, bind = typed_gml]
+enum MediaPipeMaskFormat : int32
+{
+    Rgba8 = 0,   // 4 bytes: white, with the mask as alpha. Ready for buffer_set_surface
+    Gray8 = 1,   // 1 byte, 0..255 (the category mask: the class number)
+    Float32 = 2  // 1 float, 0..1
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Structs
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Options of mediapipe_task_create: make one with new MediaPipeOptions() and set only what you need
+[global]
+class `[[MediaPipeOptions]]` prototype Object
+{
+    // MediaPipeMode (default Image)
+    [field, type_hint = `real?`]
+    property mode : gmval { get; set; }
+    // MediaPipeDelegate (default Cpu)
+    [field, type_hint = `real?`]
+    property delegate : gmval { get; set; }
+    // Most hands / poses / faces / objects to report (default 1; 5 for the object detector)
+    [field, type_hint = `real?`]
+    property max_results : gmval { get; set; }
+    // 0..1, default 0.5: score to accept a new detection
+    [field, type_hint = `real?`]
+    property min_detection_confidence : gmval { get; set; }
+    // 0..1, default 0.5: score to accept that the landmarks are really there
+    [field, type_hint = `real?`]
+    property min_presence_confidence : gmval { get; set; }
+    // 0..1, default 0.5: Live mode, below it the hand / body / face is searched again
+    [field, type_hint = `real?`]
+    property min_tracking_confidence : gmval { get; set; }
+    // Face detector, 0..1, default 0.5: overlap at which two boxes count as one face
+    [field, type_hint = `real?`]
+    property min_suppression_threshold : gmval { get; set; }
+    // Face landmarker: also give the 52 blendshapes (default false)
+    [field, type_hint = `bool?`]
+    property blendshapes : gmval { get; set; }
+    // Face landmarker: also give the head matrix (default false)
+    [field, type_hint = `bool?`]
+    property transforms : gmval { get; set; }
+    // Pose landmarker: also give a mask per body (default false)
+    [field, type_hint = `bool?`]
+    property pose_masks : gmval { get; set; }
+    // Image segmenter: one confidence mask per class (default true)
+    [field, type_hint = `bool?`]
+    property confidence_masks : gmval { get; set; }
+    // Image segmenter: one mask with the class number of each pixel (default false). A model with a single mask: 1 where
+    // the mask is over 0.5
+    [field, type_hint = `bool?`]
+    property category_mask : gmval { get; set; }
+    // Object detector / gestures: only these names, separated by commas ("person,dog")
+    [field, type_hint = `string?`]
+    property allow : gmval { get; set; }
+    // Object detector / gestures: never these names. Use allow or deny, not both
+    [field, type_hint = `string?`]
+    property deny : gmval { get; set; }
+}
+
+// The argument of mediapipe_task_create's callback
+[global]
+class `[[MediaPipeTaskInfo]]` prototype Object
+{
+    [field] property task : int32 { get; set; }
+    // MediaPipeTask
+    [field] property task_type : int32 { get; set; }
+    [field] property success : bool { get; set; }
+    // MediaPipeStatus
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // How long loading took
+    [field] property load_ms : real { get; set; }
+}
+
+// What a result holds: the argument of the Live listener, also mediapipe_result_get_info
+[global]
+class `[[MediaPipeResultInfo]]` prototype Object
+{
+    [field] property task : int32 { get; set; }
+    // The result's handle (0 when the frame failed)
+    [field] property result : int32 { get; set; }
+    // MediaPipeTask
+    [field] property task_type : int32 { get; set; }
+    [field] property success : bool { get; set; }
+    // MediaPipeStatus
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // Hands / poses / faces / objects found
+    [field] property item_count : int32 { get; set; }
+    // Landmarks per item: 21, 33, 478 or 0
+    [field] property landmark_count : int32 { get; set; }
+    // Confidence masks (one per class, or per body)
+    [field] property mask_count : int32 { get; set; }
+    [field] property has_category_mask : bool { get; set; }
+    [field] property mask_width : int32 { get; set; }
+    [field] property mask_height : int32 { get; set; }
+    // Size of the picture that was analysed
+    [field] property image_width : int32 { get; set; }
+    [field] property image_height : int32 { get; set; }
+    // How far the picture has to be turned clockwise to stand upright (as given, or from GMCamera)
+    [field] property rotation : int32 { get; set; }
+    // GMCamera shows this picture flipped left-right (selfie view), after the rotation
+    [field] property mirrored : bool { get; set; }
+    // The timestamp given with the frame, in ms
+    [field] property timestamp : real { get; set; }
+    // How long the analysis took
+    [field] property inference_ms : real { get; set; }
+}
+
+[global]
+class `[[MediaPipeCategory]]` prototype Object
+{
+    // False when the result has no such category
+    [field] property found : bool { get; set; }
+    // The model's class number
+    [field] property category_index : int32 { get; set; }
+    // 0..1
+    [field] property score : real { get; set; }
+    [field] property category_name : string { get; set; }
+}
+
+// Counters of a task
+[global]
+class `[[MediaPipeStats]]` prototype Object
+{
+    [field] property submitted : int32 { get; set; }
+    [field] property processed : int32 { get; set; }
+    // Live frames replaced by a newer one before they were analysed
+    [field] property dropped : int32 { get; set; }
+    [field] property failed : int32 { get; set; }
+    // A frame is being analysed or waiting
+    [field] property working : bool { get; set; }
+    [field] property last_ms : real { get; set; }
+    [field] property average_ms : real { get; set; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Library
+// ---------------------------------------------------------------------------------------------------------------------
+
+// "1.0.0"
+[global, bind = typed_gml]
+function mediapipe_get_version() : string;
+
+// Version of Google's MediaPipe library ("0.10.33"), "" when it is not available
+[global, bind = typed_gml]
+function mediapipe_get_library_version() : string;
+
+// Ok, or why tasks can't run here: NotSupported or LibraryMissing
+[global, bind = typed_gml]
+function mediapipe_get_availability() : int32;
+
+// Message of the last call that failed ("" after one that worked)
+[global, bind = typed_gml]
+function mediapipe_last_error() : string;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tasks
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Loads a model file and makes a task of it on a worker thread. Returns a task handle (> 0) or a negative
+// MediaPipeStatus. callback(MediaPipeTaskInfo) runs exactly once on a later frame, also when it fails.
+// model_path: an included file ("mediapipe/hand_landmarker.task") or a full path (game_save_id + "my.task").
+[global, bind = typed_gml]
+function mediapipe_task_create(task_type : int32, model_path : string, [type_hint = `MediaPipeOptions?`] options : gmval, callback : func) : int32;
+
+// The same from a model already in memory (downloaded or packed): it is copied, the buffer can be deleted at once
+[global, bind = typed_gml]
+function mediapipe_task_create_from_buffer(task_type : int32, [type_hint = buffer] buffer, offset : int32, size : int32, [type_hint = `MediaPipeOptions?`] options : gmval, callback : func) : int32;
+
+// Live mode: listener(MediaPipeResultInfo) runs for every frame analysed, on the game's thread. Replaces the old one
+[global, bind = typed_gml]
+function mediapipe_task_set_listener(task : int32, listener : func) : int32;
+
+[global, bind = typed_gml]
+function mediapipe_task_clear_listener(task : int32) : int32;
+
+// Stops a task and frees its results. A task that was still loading gets its creation callback (Cancelled). A live
+// result that was already on its way can still reach the listener, with a result handle that is no longer valid.
+[global, bind = typed_gml]
+function mediapipe_task_destroy(task : int32) : int32;
+
+[global, bind = typed_gml]
+function mediapipe_destroy_all() : int32;
+
+[global, bind = typed_gml]
+function mediapipe_task_is_valid(task : int32) : bool;
+
+// True once the model is loaded
+[global, bind = typed_gml]
+function mediapipe_task_is_ready(task : int32) : bool;
+
+[global, bind = typed_gml, type_hint = `MediaPipeStats`]
+function mediapipe_task_get_stats(task : int32) : gmval;
+
+// Image segmenter: how many classes the model has, and their names ("hair"...; "" when the model has none)
+[global, bind = typed_gml]
+function mediapipe_task_label_count(task : int32) : int32;
+
+[global, bind = typed_gml]
+function mediapipe_task_get_label(task : int32, index : int32) : string;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Pictures in
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Image mode: analyses a picture now and returns a result handle (> 0) or a negative MediaPipeStatus.
+// stride: bytes per row (0 = no padding). format: MediaPipeFormat. rotation: 0, 90, 180 or 270, how far to turn the
+// picture clockwise to make it upright. Coordinates in the result always belong to the picture as given.
+[global, bind = typed_gml]
+function mediapipe_detect_buffer(task : int32, [type_hint = buffer] buffer, offset : int32, width : int32, height : int32, stride : int32, format : int32, rotation : int32) : int32;
+
+// Live mode: copies a frame for the worker thread and returns Ok at once. timestamp: any clock in ms that goes
+// forward (current_time)
+[global, bind = typed_gml]
+function mediapipe_submit_buffer(task : int32, [type_hint = buffer] buffer, offset : int32, width : int32, height : int32, stride : int32, format : int32, rotation : int32, timestamp : real) : int32;
+
+// Live mode with the GMCamera extension: the worker thread takes the newest frames straight from an open camera
+// (device_camera_open's handle), without any copy through GML. 0 stops. When the camera closes, the listener gets one
+// result with the status CameraNotFound and the task goes back to waiting for frames.
+[global, bind = typed_gml]
+function mediapipe_task_set_camera(task : int32, camera : int32) : int32;
+
+// The camera set with mediapipe_task_set_camera, 0 when there is none
+[global, bind = typed_gml]
+function mediapipe_task_get_camera(task : int32) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Results out
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+function mediapipe_result_is_valid(result : int32) : bool;
+
+// Frees a result early (they are freed by themselves when the task has 8 newer ones)
+[global, bind = typed_gml]
+function mediapipe_result_free(result : int32) : int32;
+
+[global, bind = typed_gml, type_hint = `MediaPipeResultInfo`]
+function mediapipe_result_get_info(result : int32) : gmval;
+
+// Floats mediapipe_result_read would write, or a negative MediaPipeStatus
+[global, bind = typed_gml]
+function mediapipe_result_data_count(result : int32, data : int32, item : int32) : int32;
+
+// Copies data (MediaPipeData) of one hand / body / face / object into a buffer as buffer_f32 values.
+// Returns the number of floats or a negative MediaPipeStatus
+[global, bind = typed_gml]
+function mediapipe_result_read(result : int32, data : int32, item : int32, [type_hint = buffer] buffer, offset : int32) : int32;
+
+[global, bind = typed_gml]
+function mediapipe_result_category_count(result : int32, kind : int32, item : int32) : int32;
+
+// rank: 0 = the best one (blendshapes: their number, 0-51)
+[global, bind = typed_gml, type_hint = `MediaPipeCategory`]
+function mediapipe_result_get_category(result : int32, kind : int32, item : int32, rank : int32) : gmval;
+
+// Copies a mask, mask_width x mask_height pixels without padding. mask: 0 .. mask_count - 1, or -1 for the category
+// mask. format: MediaPipeMaskFormat. Returns the bytes written or a negative MediaPipeStatus
+[global, bind = typed_gml]
+function mediapipe_result_read_mask(result : int32, mask : int32, format : int32, [type_hint = buffer] buffer, offset : int32) : int32;
