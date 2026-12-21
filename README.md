@@ -206,3 +206,8 @@ written again, for each task, and would give other results than on phones). If G
 
 The library binaries are not in git. Tests: [docs/TESTING.md](docs/TESTING.md). Pictures: [docs/CREDITS.md](docs/CREDITS.md).
 The full reference is the commented [spec.gmidl](source/GMMediaPipe_gml/extensions/GMMediaPipe/source/spec.gmidl).
+
+## Support
+
+GMMediaPipe is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
