@@ -1,7 +1,8 @@
-param([string]$Out = "D:\gmmediapipe_work\android", [switch]$Autotest, [int]$Jobs = 8)
+param([string]$Out = "D:\gmmediapipe_work\android", [switch]$Autotest, [switch]$Live, [int]$Jobs = 8)
 # Builds the GMMediaPipe demo APK on this laptop, from a COPY of the project (never the repo folder).
 #   powershell -ExecutionPolicy Bypass -File tools\windows\mp_android.ps1
 # -Autotest: the app runs its autotest by itself when it opens and then closes (Android has no environment variables);
+# -Live: only the part with a person in front of the front camera (asks for the camera permission); APK gmmediapipe-live-...
 #   the APK is then called gmmediapipe-autotest-... Results: adb logcat, lines with GMMEDIAPIPE.
 # Output: <Out>\gmmediapipe-demo-debugkey-<yyyyMMdd-HHmm>-<commit>.apk, a release build signed with Android's
 # debug key (install it with: adb install -r <apk>).
@@ -34,6 +35,15 @@ if ($Autotest)
     $t = [IO.File]::ReadAllText($create)
     $n = $t.Replace('environment_get_variable("GMMEDIAPIPE_AUTOTEST") == "1"', 'true')
     if ($n -eq $t) { throw "the autotest switch is not in $create any more" }
+    [IO.File]::WriteAllText($create, $n)
+}
+if ($Live)
+{
+    $kind = "live"
+    $create = "$src\objects\obj_mp_app\Create_0.gml"
+    $t = [IO.File]::ReadAllText($create)
+    $n = $t.Replace('environment_get_variable("GMMEDIAPIPE_LIVE") == "1"', 'true')
+    if ($n -eq $t) { throw "the live switch is not in $create any more" }
     [IO.File]::WriteAllText($create, $n)
 }
 $pkg = "com.kaguva.gmmediapipe"

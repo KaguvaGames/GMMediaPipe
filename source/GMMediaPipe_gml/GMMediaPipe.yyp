@@ -46,6 +46,7 @@
     {"id":{"name":"scr_mp_checks","path":"scripts/scr_mp_checks/scr_mp_checks.yy",},},
     {"id":{"name":"scr_mp_demo","path":"scripts/scr_mp_demo/scr_mp_demo.yy",},},
     {"id":{"name":"scr_mp_games","path":"scripts/scr_mp_games/scr_mp_games.yy",},},
+    {"id":{"name":"scr_mp_live_checks","path":"scripts/scr_mp_live_checks/scr_mp_live_checks.yy",},},
     {"id":{"name":"scr_mp_pages","path":"scripts/scr_mp_pages/scr_mp_pages.yy",},},
     {"id":{"name":"scr_mp_synth","path":"scripts/scr_mp_synth/scr_mp_synth.yy",},},
     {"id":{"name":"spr_mp_dogs","path":"sprites/spr_mp_dogs/spr_mp_dogs.yy",},},

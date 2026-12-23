@@ -188,6 +188,7 @@ function mp_screenshot(_tag)
 /// Autotest: the self-test, then every page (each shows a result, takes a screenshot and calls this again), then ends
 function mp_autotest_next()
 {
+    if (global.mp_live_only) global.mp_auto_index = array_length(global.mp_pages);
     global.mp_auto_index++;
     if (global.mp_auto_index < array_length(global.mp_pages))
     {

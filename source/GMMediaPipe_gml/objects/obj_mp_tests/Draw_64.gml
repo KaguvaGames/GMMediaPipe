@@ -7,3 +7,11 @@ for (var _i = _first; _i < _n; _i++)
     var _k = _i - _first, _l = global.mp_log_lines[_i];
     mp_text(20 + (_k div 32) * 420, 60 + (_k mod 32) * 20, string_copy(_l, 1, 50), string_pos("FAIL", _l) == 1 ? c_red : c_ltgray);
 }
+if (checks.live_camera.prompt != "")
+{
+    draw_set_colour(c_black);
+    draw_set_alpha(0.8);
+    draw_rectangle(0, 300, display_get_gui_width(), 420, false);
+    draw_set_alpha(1);
+    mp_big_text(display_get_gui_width() / 2, 360, checks.live_camera.prompt, 2, c_yellow);
+}

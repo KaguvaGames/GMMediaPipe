@@ -15,6 +15,8 @@ function MpChecks() constructor
     bad_callbacks = [];
     base = undefined;
     camera_results = [];
+    live_camera = new MpLiveCamera();
+    if (global.mp_live_only) step = 20;
 
     static load = function(_key, _type, _file, _options = undefined)
     {
@@ -47,7 +49,7 @@ function MpChecks() constructor
     {
         if (done) return;
         frames++;
-        if (frames > 1800)
+        if (frames > 1800 && step != 20)
         {
             mp_check("step " + string(step) + " finished in time", false, "waiting=" + string(waiting));
             done = true;
@@ -81,6 +83,8 @@ function MpChecks() constructor
             case 17: mp_check_gaze(); __next(); break;
             case 18: mp_check_walker(); __next(); break;
             case 19: if (update_camera()) __next(); break;
+            // a person in front of the phone's real camera (only on phones)
+            case 20: if (live_camera.update()) __next(); break;
             default: done = true; break;
         }
     }

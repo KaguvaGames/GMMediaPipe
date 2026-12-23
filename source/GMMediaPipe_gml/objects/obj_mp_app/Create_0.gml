@@ -10,6 +10,10 @@ for (var _i = 0; _i <= parameter_count(); _i++)
 {
     if (string_pos("autotest", parameter_string(_i)) > 0) global.mp_autotest = true;
 }
+// live only: just the part with a person in front of the phone's camera (scr_mp_live_checks)
+global.mp_live_only = environment_get_variable("GMMEDIAPIPE_LIVE") == "1";
+for (var _i = 0; _i <= parameter_count(); _i++) if (parameter_string(_i) == "live") global.mp_live_only = true;
+if (global.mp_live_only) global.mp_autotest = true;
 mp_pages_init();
 draw_set_circle_precision(64);
 // an unhandled GML error goes to the autotest log too (the runner's message box is not seen in a test run)

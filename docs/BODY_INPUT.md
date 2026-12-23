@@ -104,4 +104,4 @@ talking, looking around, a glance at the keyboard, standing on one leg, bending,
 the real models, the demo's photos check the head angles, both tilts, a smile against no smile, irises painted on a
 photo, and a body on one leg.
 
-**Not tested: a person in front of a camera.** The press levels are estimates from the models' range of values; expect to adjust some.
+**Barely tested with a person:** on a Pixel 9 and an iPhone 13 (2026-12-22) the face actions ran on a real face for 25 s, without checking each action against what the person did; gaze and walking have not been tried by a person. The press levels are estimates from the models' range of values; expect to adjust some.
