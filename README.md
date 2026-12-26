@@ -23,6 +23,19 @@ on the player's device; no picture leaves it. Every function starts with `mediap
 - **The player as a controller** ([docs/BODY_INPUT.md](docs/BODY_INPUT.md)): face actions (smile, blink, nod...) as buttons, a coarse
   look-at-the-screen pointer, and walking on the spot with jump and crouch. GML on top of the landmarks, with a small game each.
 
+## When to use it
+
+**A good choice for:**
+
+- Games played with hands, face or body in front of a camera, with no picture leaving the device.
+- Cutting the player out of the camera picture, or finding everyday things in a photo.
+
+**Better with something else:**
+
+- Quick, exact control: touch, mouse or gamepad is faster. On a Pixel 9 finding a hand took 49 ms for each picture.
+- Small downloads: it adds 8 to 89 MB before the models (12 MB in web games), so GMSensors tilt control is much lighter.
+- Only a camera picture or a QR code: use GMCamera, which needs no models.
+
 ## Status
 
 2026-12-13, GameMaker runtime 2024.14.4.268. "Autotest" is the demo's own test: every function, all seven tasks and the
