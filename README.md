@@ -165,7 +165,7 @@ the built APK's manifest, not by watching a phone's traffic. Don't raise the ver
 
 ## Models and licences
 
-GMMediaPipe: free to use, also in games you sell. Your game's credits must say "Uses GMMediaPipe by Kaguva Games". See [LICENSE](LICENSE).
+GMMediaPipe: free to use, also in games you sell. Your game's credits must say "Uses GMMediaPipe by Kaguva". See [LICENSE](LICENSE).
 MediaPipe and **all the models below are Apache 2.0** (read in Google's model cards, and on
 Google's `litert-community` pages for the gesture and object models). A game that ships them has to include the
 [Apache licence text](source/GMMediaPipe_gml/extensions/GMMediaPipe/source/third_party/mediapipe/LICENSE) in its credits.
@@ -227,5 +227,5 @@ The full reference is the commented [spec.gmidl](source/GMMediaPipe_gml/extensio
 
 ## Support
 
-GMMediaPipe is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMMediaPipe is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
