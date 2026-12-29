@@ -1,6 +1,6 @@
 # Testing
 
-The demo tests itself with three still pictures and made-up players, so it needs no camera: 299 checks (294 in a browser, 305 on Linux, where names with capitals are tested too) over every function, all seven tasks, all
+The demo tests itself with three still pictures and made-up players, so it needs no camera: 300 checks (295 in a browser, 305 on Linux, where names with capitals are tested too) over every function, all seven tasks, all
 picture formats, the four rotations, bad arguments, bad models, live frames, and then every demo page. It prints
 `PASS` / `FAIL` lines and `done RESULT=...`.
 

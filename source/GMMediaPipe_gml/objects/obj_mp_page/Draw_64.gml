@@ -3,7 +3,7 @@ mp_text(40, 20, global.mp_pages[global.mp_page].title);
 page.draw();
 if (!page.fullscreen) page.draw_status(880, 600);
 if (!page.fullscreen && page.feed.camera <= 0 && mp_button(880, 650, 150, 34, page.feed.moving ? "Stop the photo" : "Move the photo")) page.feed.moving = !page.feed.moving;
-if (page.fullscreen) mp_text(40, 20, global.mp_pages[global.mp_page].title);
+if (page.fullscreen && !global.mp_show) mp_text(40, 20, global.mp_pages[global.mp_page].title);
 else if (page.feed.has_camera_extension())
 {
     if (mp_button(1045, 650, 150, 34, page.feed.camera > 0 ? "Use the photo" : "Use the camera")) page.toggle_camera();

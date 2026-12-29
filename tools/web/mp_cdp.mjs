@@ -21,7 +21,7 @@ const port = 9340 + Math.floor(Math.random() * 50);
 const profile = path.join(out, "profile_" + Date.now());
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const flags = (dir) => ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--no-first-run",
-  "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio", "--window-size=1300,760", "about:blank"];
+  ...(process.env.EDGE_GPU ? ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), "--mute-audio", "--window-size=1300,760", "about:blank"];
 // EDGE_HOST=<ssh name of a Windows PC>: Edge runs there, and reaches the page here through SSH tunnels
 const host = process.env.EDGE_HOST, site = new URL(url).port;
 const there = `Start-Process -Wait '${EDGE}' -ArgumentList '${flags("C:/Windows/Temp/gmmediapipe_edge").join(" ")}'`;

@@ -4,6 +4,11 @@
 gestures, body pose, face landmarks with blendshapes, face and object detection, and image segmentation. Everything runs
 on the player's device; no picture leaves it. Every function starts with `mediapipe_`.
 
+![Be the dragon, the demo's first page: the dragon turns, smiles and breathes fire when the face in the corner does](docs/pictures/dragon.jpg)
+
+In the picture the demo drew the actor in the corner, so it needs no camera. MediaPipe recognises that face like a real one; with
+GMCamera the dragon follows the player.
+
 | Task (`MediaPipeTask`) | Gives | Model of the demo |
 |---|---|---|
 | `HandLandmarker` | 21 landmarks per hand, also in metres, left / right | hand_landmarker.task, 7.8 MB |
@@ -39,13 +44,13 @@ on the player's device; no picture leaves it. Every function starts with `mediap
 ## Status
 
 2026-12-13, GameMaker runtime 2024.14.4.268. "Autotest" is the demo's own test: every function, all seven tasks and the
-eight demo pages, on three photos ([docs/TESTING.md](docs/TESTING.md)).
+nine demo pages, on three photos ([docs/TESTING.md](docs/TESTING.md)).
 
 | Platform | Built | Run |
 |---|---|---|
-| Windows x64 | yes | autotest **299 / 299**; with GMCamera's test camera **306 / 306** |
+| Windows x64 | yes | autotest **300 / 300** (2026-12-28); with GMCamera's test camera **306 / 306** |
 | macOS arm64 | yes | autotest **299 / 299**; with GMCamera's test cameras **311 / 311** (2026-12-13) |
-| HTML5 | yes | autotest **294 / 294**, headless Edge with software WebGL |
+| HTML5 | yes | autotest **295 / 295**, headless Edge |
 | iOS | yes: the whole app builds and links for a device (unsigned) | the demo's autotest passed on an iPhone 13 (iOS 27.2) on 2026-12-12 with **208** checks. **iPhone 13 (2026-12-22), with a person in front of the front camera:** the live part passed **11 / 11** (hand, pose and face found in GMCamera's pictures, 15-20 ms a picture; the face again from a GML copy). The full autotest with the face, gaze and walking part has not run on an iPhone |
 | Android | yes: demo APK, arm64 and armv7 (debug key) | Android 15 emulator, arm64: autotest with GMCamera's test camera **286 / 286** on OpenGL ES 3.0, where the image segmenter can't run and is skipped (it passed on 3.1 on 2026-12-12). **Pixel 9 (2026-12-22), with a person in front of the front camera:** the live part of the self-test passed **11 / 11**: hand, pose and face found in GMCamera's pictures (pose and face in every picture, 43 and 35 ms a picture on the CPU; hand 49 ms), and the face again from a copy of the picture made in GML. The full autotest has not run on a real Android phone; the armv7 and x86_64 libraries have never run |
 | Linux x64 | yes, on Ubuntu 22.04 | autotest **305 / 305** on Ubuntu 24.04, in a virtual machine without a graphics card; before the face, gaze and walking part also with GMCamera's test camera |

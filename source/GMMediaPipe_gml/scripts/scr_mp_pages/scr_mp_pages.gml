@@ -3,6 +3,7 @@
 function mp_pages_init()
 {
     global.mp_pages = [
+        { title: "Be the dragon", info: "A dragon copies your face. Without a camera an actor plays for you (face_landmarker.task)", make: function() { return new MpPageDragon(); } },
         { title: "Hand cursor", info: "Point with your index finger, pinch to grab (gesture_recognizer.task, 8.4 MB)", make: function() { return new MpPageHand(); } },
         { title: "Pose skeleton", info: "33 landmarks of the body (pose_landmarker_lite.task, 5.8 MB)", make: function() { return new MpPagePose(); } },
         { title: "Face mask", info: "478 landmarks and 52 blendshapes (face_landmarker.task, 3.8 MB)", make: function() { return new MpPageFace(); } },

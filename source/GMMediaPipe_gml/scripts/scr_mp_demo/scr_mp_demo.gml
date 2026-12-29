@@ -103,6 +103,13 @@ function MpFeed(_sprite) constructor
         if (moving) time += delta_time / 1000000;
         __fit_surface(640, 480);
         surface_set_target(surface);
+        paint();
+        surface_reset_target();
+    }
+
+    /// The picture without a camera, on the surface: the photo, which moves a little
+    static paint = function()
+    {
         draw_clear_alpha(make_colour_rgb(60, 64, 72), 1);
         var _s = min(width / sprite_get_width(sprite), height / sprite_get_height(sprite)) * (1 + 0.05 * sin(time * 0.9));
         var _a = 3 * sin(time * 0.7);
@@ -111,7 +118,6 @@ function MpFeed(_sprite) constructor
         gpu_set_tex_filter(true);
         draw_sprite_ext(sprite, 0, _px - lengthdir_x(_ox, _a) - lengthdir_x(_oy, _a - 90), _py - lengthdir_y(_ox, _a) - lengthdir_y(_oy, _a - 90), _s, _s, _a, c_white, 1);
         gpu_set_tex_filter(false);
-        surface_reset_target();
     }
 
     static __fit_surface = function(_w, _h)
