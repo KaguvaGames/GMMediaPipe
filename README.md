@@ -4,10 +4,11 @@
 gestures, body pose, face landmarks with blendshapes, face and object detection, and image segmentation. Everything runs
 on the player's device; no picture leaves it. Every function starts with `mediapipe_`.
 
-![Be the dragon, the demo's first page: the dragon turns, smiles and breathes fire when the face in the corner does](docs/pictures/dragon.jpg)
+![Be the dragon: the dragon turns, smiles and breathes fire when the player's face beside it does](docs/pictures/dragon.jpg)
 
-In the picture the demo drew the actor in the corner, so it needs no camera. MediaPipe recognises that face like a real one; with
-GMCamera the dragon follows the player.
+The player in the picture is a 3D character that the demo draws, so the demo needs no camera. MediaPipe finds her hands, face and body
+like a real person's; with GMCamera the dragon follows you. Five more pages use her: magic in the hands, fruit cut with the
+fingertips, a giant robot that copies the body, a room that turns into a reef, and things on a table that come alive.
 
 | Task (`MediaPipeTask`) | Gives | Model of the demo |
 |---|---|---|
@@ -44,16 +45,16 @@ GMCamera the dragon follows the player.
 ## Status
 
 2026-12-13, GameMaker runtime 2024.14.4.268. "Autotest" is the demo's own test: every function, all seven tasks and the
-nine demo pages, on three photos ([docs/TESTING.md](docs/TESTING.md)).
+fourteen demo pages, on three photos ([docs/TESTING.md](docs/TESTING.md)).
 
 | Platform | Built | Run |
 |---|---|---|
-| Windows x64 | yes | autotest **300 / 300** (2026-12-28); with GMCamera's test camera **306 / 306** |
-| macOS arm64 | yes | autotest **299 / 299**; with GMCamera's test cameras **311 / 311** (2026-12-13) |
-| HTML5 | yes | autotest **295 / 295**, headless Edge |
+| Windows x64 | yes | autotest **305 / 305** with the five new pages (2027-01-01); with GMCamera's test camera **306 / 306** |
+| macOS arm64 | yes | autotest **305 / 305** with the five new pages (2027-01-01); with GMCamera's test cameras **311 / 311** (2026-12-13) |
+| HTML5 | yes | autotest **300 / 300** with the five new pages (2027-01-02), headless Edge |
 | iOS | yes: the whole app builds and links for a device (unsigned) | the demo's autotest passed on an iPhone 13 (iOS 27.2) on 2026-12-12 with **208** checks. **iPhone 13 (2026-12-22), with a person in front of the front camera:** the live part passed **11 / 11** (hand, pose and face found in GMCamera's pictures, 15-20 ms a picture; the face again from a GML copy). The full autotest with the face, gaze and walking part has not run on an iPhone |
 | Android | yes: demo APK, arm64 and armv7 (debug key) | Android 15 emulator, arm64: autotest with GMCamera's test camera **286 / 286** on OpenGL ES 3.0, where the image segmenter can't run and is skipped (it passed on 3.1 on 2026-12-12). **Pixel 9 (2026-12-22), with a person in front of the front camera:** the live part of the self-test passed **11 / 11**: hand, pose and face found in GMCamera's pictures (pose and face in every picture, 43 and 35 ms a picture on the CPU; hand 49 ms), and the face again from a copy of the picture made in GML. The full autotest has not run on a real Android phone; the armv7 and x86_64 libraries have never run |
-| Linux x64 | yes, on Ubuntu 22.04 | autotest **305 / 305** on Ubuntu 24.04, in a virtual machine without a graphics card; before the face, gaze and walking part also with GMCamera's test camera |
+| Linux x64 | yes, on Ubuntu 22.04 | autotest **311 / 311** with the five new pages (2027-01-01) on Ubuntu 24.04, in a virtual machine without a graphics card; before the face, gaze and walking part also with GMCamera's test camera |
 
 A real camera was tried by hand on an iPhone 13 (2026-12-13): the demo's pages work with it. On 2026-12-22 a person tried the live part of the self-test on a Pixel 9 and an iPhone 13 (`GMMEDIAPIPE_LIVE=1`, or `mp_android.ps1 -Live`): one hand, then head and shoulders, then the face, about 25 s each; only counts, scores and times are logged, no picture leaves the phone. The face actions' amounts moved (smile 0.29, blinks 0.3, a tilt) but were not checked against what the person did. The gaze calibration and walking on the spot have not been tried by a person. Never tested anywhere: the GPU delegate, several people in one picture, and GMCamera's hand-off in browsers
 and on iOS.

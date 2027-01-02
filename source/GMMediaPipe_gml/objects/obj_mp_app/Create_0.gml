@@ -15,13 +15,8 @@ global.mp_live_only = environment_get_variable("GMMEDIAPIPE_LIVE") == "1";
 for (var _i = 0; _i <= parameter_count(); _i++) if (parameter_string(_i) == "live") global.mp_live_only = true;
 if (global.mp_live_only) global.mp_autotest = true;
 mp_pages_init();
-// GMMEDIAPIPE_SHOW=1: writes the film of "Be the dragon" to the folder show in the save folder
-global.mp_show = os_browser == browser_not_a_browser && environment_get_variable("GMMEDIAPIPE_SHOW") == "1";
-if (global.mp_show)
-{
-    if (directory_exists("show")) directory_destroy("show");
-    directory_create("show");
-}
+// GMMEDIAPIPE_SHOW=<page>: films a page (scr_mp_show)
+mp_film_init();
 started = false;
 draw_set_circle_precision(64);
 // an unhandled GML error goes to the autotest log too (the runner's message box is not seen in a test run)

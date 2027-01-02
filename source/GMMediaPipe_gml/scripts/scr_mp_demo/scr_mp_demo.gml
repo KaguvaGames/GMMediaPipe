@@ -12,6 +12,8 @@ function MpFeed(_sprite) constructor
 {
     sprite = _sprite;
     surface = -1;
+    paint_w = 640;          // the size of the picture without a camera
+    paint_h = 480;
     width = 640;
     height = 480;
     moving = true;
@@ -64,8 +66,8 @@ function MpFeed(_sprite) constructor
         if (camera <= 0) return;
         device_camera_close(camera);
         camera = 0;
-        width = 640;
-        height = 480;
+        width = paint_w;
+        height = paint_h;
     }
 
     /// The next camera of the list (front, back, ...)
@@ -101,7 +103,7 @@ function MpFeed(_sprite) constructor
             return;
         }
         if (moving) time += delta_time / 1000000;
-        __fit_surface(640, 480);
+        __fit_surface(paint_w, paint_h);
         surface_set_target(surface);
         paint();
         surface_reset_target();

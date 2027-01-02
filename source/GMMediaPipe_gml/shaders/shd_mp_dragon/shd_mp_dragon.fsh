@@ -1,8 +1,7 @@
-// Two pictures of the page "Be the dragon", worked out for every point: the actor that the pretend camera sees, and the dragon that copies
-// what GMMediaPipe finds in that picture. No models, no photos.
+// The dragon of the page "Be the dragon", worked out for every point. It copies the face that GMMediaPipe finds.
 precision highp float;
 varying vec2 v_uv;
-uniform vec4 u_view;    // aspect, seconds, who (0 the actor, 1 the dragon), how near
+uniform vec4 u_view;    // aspect, seconds, how far to the right, how near
 uniform vec4 u_talk;    // the mouth is open, the eye on the right of the picture is closed, brows up, the eye on the left is closed (0..1)
 uniform vec4 u_more;    // a smile, a kiss, fire (0..1), wings
 uniform vec4 u_head;    // the head: turned, nodded, tilted (radians), how high it is
@@ -38,52 +37,6 @@ vec3 head_of(vec3 p) {      // from the scene to the head
 
 // materials: 1 skin, 2 hair, 3 white of the eye, 4 inside of a mouth, 5 teeth, 6 dark, 10 shirt, 18 tongue; the dragon: 30 scales, 31 horn, 32 eye, 33 fins,
 // 34 belly, 35 wings, 36 lid
-void face(vec3 q, float hair) {
-    float o = u_talk.x;
-    float d = ball(q, vec3(0.78, 0.94, 0.80));
-    d = soft(d, ball(q - vec3(0.0, -0.46 - 0.12 * o, 0.12), vec3(0.54, 0.42, 0.54)), 0.30);
-    d = soft(d, ball(q - vec3(0.0, -0.10, 0.80), vec3(0.13, 0.15, 0.17)), 0.12);
-    d = soft(d, ball(q - vec3(0.0, 0.02, 0.76), vec3(0.07, 0.24, 0.09)), 0.10);
-    vec3 e = vec3(abs(q.x), q.yz);
-    d = soft(d, ball(e - vec3(0.80, -0.02, 0.02), vec3(0.11, 0.20, 0.14)), 0.06);
-    d = carve(d, ball(e - vec3(0.29, 0.15, 0.86), vec3(0.21, 0.17, 0.16)), 0.10);
-    float w = 0.25 - 0.05 * o + 0.09 * u_more.x - 0.09 * u_more.y;
-    vec3 mo = q - vec3(0.0, -0.49 - 0.06 * o + q.x * q.x * (0.3 + 2.0 * u_more.x) * (1.0 - 0.6 * o), 0.72);
-    float hole = ball(mo, vec3(w, 0.022 + 0.17 * o, 0.26));
-    float lips = ball(mo - vec3(0.0, 0.0, -0.02), vec3(w + 0.055, 0.075 + 0.17 * o, 0.18));
-    float inner = d + 0.10;
-    d = soft(d, lips, 0.07);
-    d = carve(d, hole, 0.03);
-    add(d, 1.0);
-    if (q.z > 0.2) {
-        add(max(inner, hole - 0.05), 4.0);
-        add(max(box(mo - vec3(0.0, 0.03 + 0.12 * o, -0.02), vec3(w * 0.8, 0.045, 0.06), 0.03), hole - 0.02), 5.0);
-        add(max(ball(mo - vec3(0.0, -0.13 * o - 0.05, -0.06), vec3(w * 0.7, 0.08, 0.16)), hole - 0.02), 18.0);
-        // eyes with lids
-        vec3 c = e - vec3(0.285, 0.15, 0.60);
-        add(length(c) - 0.165, 3.0);
-        float lid = mix(0.10, -0.17, q.x > 0.0 ? u_talk.y : u_talk.w);
-        add(max(length(c) - 0.185, lid - c.y + 0.10 * c.z), 1.0);
-        add(max(length(c) - 0.182, c.y + 0.115), 1.0);
-        float shut = q.x > 0.0 ? u_talk.y : u_talk.w;
-        add(max(abs(length(c) - 0.185) - 0.012, abs(c.y - mix(0.10, -0.095, shut) - 0.10 * c.z - 0.6 * c.x * c.x * shut) - 0.014), 6.5);     // lashes
-        float b = 0.20 * u_talk.z;
-        add(rod(e, vec3(0.12, 0.315 + b, 0.84), vec3(0.46, 0.335 + b * 0.7, 0.68), 0.034), 2.0);
-    }
-}
-void actor(vec3 p, vec3 q) {
-    face(q, 1.0);
-    // hair with a parting and a bun, glasses would hide the eyes
-    float n = 0.02 * sin(q.x * 17.0 + 3.0 * q.y) + 0.012 * sin(q.z * 23.0 + q.x * 9.0);
-    float d = ball(q - vec3(0.0, 0.18, -0.12), vec3(0.87, 0.92, 0.88)) + n;
-    d = max(d, dot(q - vec3(0.0, 0.62 - 0.35 * abs(q.x + 0.12), 0.50), vec3(0.0, -0.66, 0.75)));
-    d = soft(d, ball(q - vec3(0.0, 1.16, -0.25), vec3(0.36, 0.34, 0.36)) + n, 0.10);
-    add(d * 0.85, 2.0);
-    add(length(vec3(abs(q.x) - 0.86, q.y + 0.24, q.z - 0.06)) - 0.055, 6.0);
-    add(rod(p, vec3(0.0, -1.3, -0.05), vec3(0.0, -0.7, 0.0), 0.31), 1.0);
-    d = ball(p - vec3(0.0, -2.05, -0.1), vec3(1.25, 0.85, 0.62));
-    add(soft(d, ring((p - vec3(0.0, -1.34, 0.02)).xzy, 0.38, 0.13), 0.12), 10.0);
-}
 void dragon(vec3 p, vec3 q) {
     float o = u_talk.x;
     float smile = u_more.x;
@@ -162,8 +115,7 @@ void dragon(vec3 p, vec3 q) {
 vec2 map(vec3 p) {
     best = vec2(9.0, 0.0);
     vec3 q = head_of(p);
-    if (u_view.z < 0.5) actor(p, q);
-    else dragon(p, q);
+    dragon(p, q);
     return best;
 }
 vec3 normal(vec3 p) {
@@ -188,12 +140,6 @@ float shadow(vec3 p, vec3 l) {
 }
 // what is behind them, out of focus. s: -1..1 across the height
 vec3 behind(vec2 s) {
-    if (u_view.z < 0.5) {       // a room, out of focus
-        vec3 c = mix(vec3(0.42, 0.50, 0.52), vec3(0.62, 0.66, 0.62), smoothstep(-1.0, 1.0, s.y + 0.3 * s.x));
-        c = mix(c, vec3(1.1, 1.05, 0.9), smoothstep(0.10, 0.0, max(abs(s.x + 0.95) - 0.22, abs(s.y - 0.35) - 0.40)) * 0.8);
-        c = mix(c, vec3(0.36, 0.22, 0.12), smoothstep(0.08, 0.0, max(abs(s.x - 1.0) - 0.30, s.y - 0.25)));
-        return c * 0.45;
-    }
     // a cave with a hole in its roof, and a hill of gold
     float r = noise(s * 1.7 + 3.0) * 0.6 + noise(s * 4.3) * 0.3 + noise(s * 9.0) * 0.12;
     vec3 c = mix(vec3(0.018, 0.022, 0.055), vec3(0.09, 0.075, 0.13), r);
@@ -203,19 +149,42 @@ vec3 behind(vec2 s) {
     vec2 k = floor(g);
     float h = hash(k);
     c += vec3(1.0, 0.6, 0.2) * step(0.86, h) * smoothstep(0.10, 0.0, length(fract(g) - 0.3 - 0.4 * vec2(h, fract(h * 17.0)))) * (0.5 + 0.5 * sin(u_view.y * 2.0 + h * 40.0));
-    float hill = -0.52 + 0.20 * cos(s.x * 1.4 + 0.5) + 0.05 * noise(s.xx * 5.0) - 0.20 * exp(-3.0 * s.x * s.x);
+    // gold: coins that lie about, smaller towards the back
+    float hill = -0.50 + 0.16 * cos(s.x * 1.5 + 0.5) + 0.05 * noise(s.xx * 5.0) + 0.03 * noise(s.xx * 17.0);
     if (s.y < hill) {
-        g = vec2(s.x, s.y * 1.6) * 15.0;
-        g.x += 0.5 * mod(floor(g.y), 2.0);
-        k = floor(g);
-        h = hash(k + 5.0);
-        vec2 f = fract(g) - 0.5;
-        float coin = smoothstep(0.50, 0.42, length(f));
-        vec3 gold = mix(vec3(0.35, 0.15, 0.03), vec3(1.1, 0.62, 0.12), coin * (0.35 + 0.65 * h) * (0.75 + 0.5 * f.y));
-        gold += vec3(1.8, 1.4, 0.7) * step(0.93, fract(h * 7.0 + u_view.y * 0.13)) * smoothstep(0.25, 0.0, length(f + 0.15));
-        if (h > 0.955) gold = 1.4 * (h > 0.985 ? vec3(0.9, 0.05, 0.10) : (h > 0.97 ? vec3(0.05, 0.75, 0.35) : vec3(0.10, 0.30, 1.0))) * (0.5 + coin);
-        c = mix(c, gold * (0.45 + 0.4 * smoothstep(0.0, 0.5, hill - s.y)), smoothstep(0.0, 0.02, hill - s.y));
-        c += vec3(1.0, 0.35, 0.06) * u_more.z * 0.35 * gold;
+        float near = hill - s.y;
+        float z = 1.0 / (0.16 + near * 1.25);
+        vec2 f2 = vec2(s.x * z * 1.15, z * 1.9 + 0.12 * noise(vec2(s.x * 2.0, z)));
+        vec3 gold = vec3(0.16, 0.065, 0.012);
+        for (int j = 0; j < 3; j++) {               // three layers, the upper ones cover the lower ones
+            vec2 a = f2 * (1.9 + 0.35 * float(j)) + vec2(3.7, 1.9) * float(j);
+            vec2 i = floor(a);
+            vec2 r = vec2(hash(i + 1.0), hash(i + 9.0));
+            vec2 q = fract(a) - 0.5 - 0.30 * (r - 0.5);
+            float lean = 0.55 + 0.45 * fract(r.x * 7.0);
+            float an = r.y * 6.28;
+            q = mat2(cos(an), -sin(an), sin(an), cos(an)) * q / vec2(1.0, lean);
+            float e = length(q);
+            if (e < 0.44) {
+                vec3 n = normalize(vec3((r - 0.5) * 1.3, 1.0));
+                float li = 0.30 + 0.9 * max(dot(n, normalize(vec3(-0.5, 0.5, 0.7))), 0.0);
+                vec3 m = mix(vec3(0.62, 0.30, 0.045), vec3(1.15, 0.66, 0.13), li) * li;
+                m *= 0.80 + 0.35 * smoothstep(0.33, 0.36, e) - 0.55 * smoothstep(0.40, 0.44, e) + 0.18 * smoothstep(0.16, 0.13, abs(e - 0.17));
+                m += vec3(1.9, 1.5, 0.8) * smoothstep(0.93, 1.0, sin(r.x * 40.0 + u_view.y * (0.8 + r.y)) ) * smoothstep(0.34, 0.1, length(q + 0.12));
+                gold = m;
+            }
+            else gold *= 0.72 + 0.28 * smoothstep(0.44, 0.60, e);
+            if (j == 2 && hash(i + 31.0) > 0.93) {  // a jewel
+                vec2 g2 = abs(q);
+                float w2 = max(g2.x + g2.y * 0.6, g2.y);
+                float k2 = hash(i + 41.0);
+                vec3 m = k2 < 0.33 ? vec3(0.9, 0.03, 0.10) : (k2 < 0.66 ? vec3(0.03, 0.75, 0.35) : vec3(0.08, 0.30, 1.0));
+                if (w2 < 0.34) gold = m * (0.45 + 0.8 * step(w2, 0.18) + 0.5 * step(q.x, q.y)) + vec3(1.2) * smoothstep(0.10, 0.0, length(q + vec2(0.10, -0.08)));
+            }
+        }
+        gold *= (0.30 + 0.85 * smoothstep(0.0, 0.55, near)) * (0.75 + 0.5 * noise(s * 2.3));
+        gold += vec3(1.0, 0.38, 0.06) * gold * u_more.z * 1.8;
+        c = mix(c, gold, smoothstep(0.0, 0.03, near));
     }
     return c;
 }
@@ -226,7 +195,7 @@ vec3 shade(vec3 p, vec3 rd, float id, vec3 n) {
     float hard = 24.0;
     float thin = 0.0;
     vec3 q = head_of(p);
-    float w = u_view.z;
+    float w = 1.0;
     if (id < 1.5) {
         col = vec3(0.80, 0.47, 0.32);
         col = mix(col, vec3(0.95, 0.38, 0.30), 0.45 * smoothstep(0.32, 0.05, length(vec3(abs(q.x) - 0.45, q.y + 0.22, q.z - 0.62))));
@@ -317,11 +286,11 @@ vec3 shade(vec3 p, vec3 rd, float id, vec3 n) {
 void main() {
     vec2 s = (v_uv * 2.0 - 1.0) * vec2(u_view.x, -1.0);
     vec3 ro = vec3(0.0, 0.02, 6.4);
-    if (u_view.z > 0.5) ro.x = 0.25 * sin(u_view.y * 0.35);
+    ro.x = 0.25 * sin(u_view.y * 0.35);
     vec3 w = normalize(vec3(0.0, -0.10, 0.0) - ro);
     vec3 u = normalize(cross(w, vec3(0.0, 1.0, 0.0)));
     vec3 v = cross(u, w);
-    if (u_view.z > 0.5) s.x -= 0.26;
+    s.x -= u_view.z;
     vec3 rd = normalize(w * u_view.w + u * s.x + v * s.y);
     vec3 col = behind(s);
     float t = 3.6;
@@ -333,25 +302,25 @@ void main() {
         if (t > 9.5) break;
     }
     if (id > 0.5) { vec3 p = ro + rd * t; col = shade(p, rd, id, normal(p)); }
-    if (u_more.z > 0.02 && u_view.z > 0.5) {        // fire: slices of a cone that leaves the mouth, the nearest last
+    if (u_more.z > 0.02) {        // fire: slices of a cone that leaves the mouth, the nearest last
         vec3 o = head_of(ro);
         vec3 r = normalize(head_of(ro + rd) - o);
         for (int i = 0; i < 30; i++) {
             float z = float(i) / 29.0;
-            float k = (0.70 + 2.1 * z * u_more.z - o.z) / min(r.z, -0.05);
+            float k = (0.70 + 3.0 * z * u_more.z - o.z) / min(r.z, -0.05);
             if (k > t) continue;
             vec3 f = o + r * k;
-            vec2 a = f.xy - vec2(0.0, -0.46 - 0.42 * z);
-            float g = 0.09 + 0.62 * z;
+            vec2 a = f.xy - vec2(0.0, -0.46 - 0.55 * z);
+            float g = 0.10 + 0.95 * z;
             float n = noise(a * 5.0 / (0.5 + z) + vec2(float(i) * 0.7, z * 9.0 - u_view.y * 9.0)) * 0.65 + noise(a * 11.0 / (0.5 + z) + vec2(7.0, z * 17.0 - u_view.y * 15.0)) * 0.35;
             float d = smoothstep(1.0, 0.15, length(a) / g + 1.1 * (n - 0.45)) * (1.0 - z * z * z);
-            vec3 c = mix(vec3(3.0, 2.1, 0.9), vec3(2.4, 0.50, 0.05), smoothstep(0.1, 1.0, z + 0.6 * (1.0 - d)));
-            col = mix(col, c, clamp(d * 0.34, 0.0, 1.0)) + c * d * 0.02;
+            vec3 c = mix(vec3(3.0, 2.1, 0.9), vec3(2.6, 0.42, 0.03), smoothstep(0.15, 1.1, z * 0.7 + 0.75 * (1.0 - d)));
+            col = mix(col, c, clamp(d * 0.55, 0.0, 1.0)) + c * d * 0.05;
         }
     }
     col *= 1.12;
     col = col / (1.0 + max(max(col.r, col.g), col.b) * 0.35);
     col = pow(max(col, 0.0), vec3(0.50));
-    if (u_view.z > 0.5) col *= 1.0 - 0.45 * dot(v_uv - 0.5, v_uv - 0.5);
+    col *= 1.0 - 0.45 * dot(v_uv - 0.5, v_uv - 0.5);
     gl_FragColor = vec4(col + (hash(v_uv * 917.0 + fract(u_view.y)) - 0.5) / 255.0, 1.0);
 }

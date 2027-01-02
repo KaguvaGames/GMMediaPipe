@@ -272,7 +272,7 @@ def main():
     res = [("ExtensionCore", "extensions/ExtensionCore/ExtensionCore.yy"), ("GMMediaPipe", "extensions/GMMediaPipe/GMMediaPipe.yy")]
     res += [(s, "scripts/%s/%s.yy" % (s, s)) for s in scripts]
     res += [(s, "sprites/%s/%s.yy" % (s, s)) for s in sprites]
-    res += [("shd_mp_dragon", "shaders/shd_mp_dragon/shd_mp_dragon.yy")]
+    res += [(s, "shaders/%s/%s.yy" % (s, s)) for s in sorted(os.listdir(os.path.join(G, "shaders")))]
     res += [(o, "objects/%s/%s.yy" % (o, o)) for o in objs]
     res += [(r, "rooms/%s/%s.yy" % (r, r)) for r in rooms]
     inc = []

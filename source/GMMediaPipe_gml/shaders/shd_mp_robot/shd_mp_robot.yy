@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_mp_robot",
+  "name":"shd_mp_robot",
+  "parent":{"name":"Scripts","path":"folders/Demo/Scripts.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

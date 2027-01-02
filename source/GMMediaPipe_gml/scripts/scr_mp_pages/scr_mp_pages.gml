@@ -3,7 +3,12 @@
 function mp_pages_init()
 {
     global.mp_pages = [
-        { title: "Be the dragon", info: "A dragon copies your face. Without a camera an actor plays for you (face_landmarker.task)", make: function() { return new MpPageDragon(); } },
+        { title: "Magic hands", key: "fire", info: "Fire on one hand, lightning on the other, a ball between them (gesture_recognizer.task)", make: function() { return new MpPageFire(); } },
+        { title: "Fruit cutter", key: "fruit", info: "The tips of your index fingers are blades (hand_landmarker.task)", make: function() { return new MpPageFruit(); } },
+        { title: "Giant robot", key: "robot", info: "A robot as high as a house does what your body does (pose_landmarker_lite.task)", make: function() { return new MpPageRobot(); } },
+        { title: "Another world", key: "reef", info: "The room falls away from around you, behind it is a reef (selfie_segmenter.tflite)", make: function() { return new MpPageReef(); } },
+        { title: "Living things", key: "things", info: "What is found on the table gets eyes and arms, and dances (efficientdet_lite2_int8.tflite)", make: function() { return new MpPageThings(); } },
+        { title: "Be the dragon", key: "dragon", info: "A dragon copies your face. Without a camera an actor plays for you (face_landmarker.task)", make: function() { return new MpPageDragon(); } },
         { title: "Hand cursor", info: "Point with your index finger, pinch to grab (gesture_recognizer.task, 8.4 MB)", make: function() { return new MpPageHand(); } },
         { title: "Pose skeleton", info: "33 landmarks of the body (pose_landmarker_lite.task, 5.8 MB)", make: function() { return new MpPagePose(); } },
         { title: "Face mask", info: "478 landmarks and 52 blendshapes (face_landmarker.task, 3.8 MB)", make: function() { return new MpPageFace(); } },
